@@ -118,7 +118,7 @@
  /* `science` : résultat du moteur AVEC réservoir (`Shadow.scientificProposeBothAvecReservoir`) ; `seul`, `chaine` : { decision, v } (`variante`) ;
   * `voisins` : cuts validés par le lot avant l'instant de la décision ({ identity, positions, source:'lot', decalage }) ; `gMed` : médiane
   * d'écartement de ces cuts (mm) ou null ; `departEsv` : null (la pose de départ du cut est celle d'ESV). Jamais une pose humaine. */
- function hypothesesDuCut({capture,science,seul,chaine=null,appuisAvant=[],voisins=[],gMed=null,voisinsLot=null,departEsv=null}){
+ function hypothesesDuCut({capture,science,seul,chaine=null,appuisAvant=[],voisins=[],gMed=null,voisinsLot=null,departEsv=null,axeGraine=null}){
    const T=Shadow.reservoirOutils,identity=capture.identity;
    if(!T)throw Error('GCV2 L1 : le moteur ne rend pas les outils de son réservoir.');
    const res={};
@@ -270,6 +270,24 @@
      const autre=SIDES.find(x=>x!==s);
      for(const h of hyps[s]){let mini=Infinity;for(const o of hyps[autre])mini=Math.min(mini,Math.abs(gaugeMm(h._pos,o._pos)-gMed));h.traits.ecartPaireMedMm=Number.isFinite(mini)?arrondi(mini,1):null;}
    }else for(const s of SIDES)for(const h of hyps[s])h.traits.ecartPaireMedMm=null;
+   /* CH-157 (Lot C6) : traits d'accord à l'axe de trajectoire (`ecartAxeMm`, `paireMilieuAxeMm`, et `ancrePresente` sur le cut). */
+   const axeOk=!!(axeGraine&&!axeGraine.muet&&Array.isArray(axeGraine.left)&&Array.isArray(axeGraine.right));
+   if(axeOk){
+     for(const s of SIDES){
+       const autre=SIDES.find(x=>x!==s);
+       for(const h of hyps[s]){
+         h.traits.ecartAxeMm=arrondi(Math.abs(h.decal[1]-axeGraine[s][0]),2);
+         let miniMil=Infinity;
+         for(const o of hyps[autre]){
+           const g=gaugeMm(h._pos,o._pos);
+           if(!((fini(gMed)&&Math.abs(g-gMed)<=REGLE.ecartementMedianeMm)||(g>=REGLE.contratMm[0]&&g<=REGLE.contratMm[1])))continue;
+           const m=Math.abs(((h.decal[1]-axeGraine[s][0])+(o.decal[1]-axeGraine[autre][0]))/2);
+           if(m<miniMil)miniMil=m;
+         }
+         h.traits.paireMilieuAxeMm=Number.isFinite(miniMil)?arrondi(miniMil,2):null;
+       }
+     }
+   }else for(const s of SIDES)for(const h of hyps[s]){h.traits.ecartAxeMm=null;h.traits.paireMilieuAxeMm=null;}
    for(const s of SIDES)for(const h of hyps[s]){delete h._pos;delete h._cor;}
    const ecartDepart=gaugeMm(capture.rails.left.positionSceneRelative,capture.rails.right.positionSceneRelative);
    const abstenu=!SIDES.every(s=>science.rails[s]&&science.rails[s].ok&&science.rails[s].next.status==='candidate')||!!(science.summary&&science.summary.pairGaugeRejected);
@@ -293,6 +311,7 @@
        etageChaine:chaine?chaine.decision.stage:null,appuisChaine:chaine?(chaine.decision.anchorsUsed||[]).length:0,
        voisins:infoVoisins,ecartDepartMm:arrondi(ecartDepart,1),gMedMm:arrondi(gMed,1),
        ecartementMm:science.pairGauge?arrondi(science.pairGauge.predictedMm,1):null,ecartementRejete:!!(science.summary&&science.summary.pairGaugeRejected),
+       ancrePresente:axeOk,
        nHyp:{left:hyps.left.length,right:hyps.right.length}}};
  }
  /* Soutien du nuage pour une pose d'un rail, décalée de `mm` ([long, lat, vert], mm) depuis la pose de départ : points de dessus et de flanc
@@ -429,6 +448,7 @@
    T('accDistH1Mm','acc','distH1Mm','log'),T('accDistChaineMm','acc','distChaineMm','log'),T('accDistVoisinsMm','acc','distVoisinsMm','log'),T('accNOrigines','acc','nOrigines'),
    T('h6AmpleurMm','hyp','h6AmpleurMm','log'),T('h6DistCuts','hyp','h6DistCuts','log'),T('h6NVoisins','hyp','h6NVoisins'),T('h6DispersionMm','hyp','h6DispersionMm','log'),
    T('h6Perte','hyp','h6Perte','log10'),T('h6LignesSommet','hyp','h6LignesSommet','log'),T('h6DansReservoir','hyp','h6DansReservoir','bool'),
+   T('ecartAxeMm','hyp','ecartAxeMm','abs'),T('paireMilieuAxeMm','hyp','paireMilieuAxeMm','abs'),T('ancrePresente','ctx','ancrePresente','bool'),
  ]);
  const CAT=Object.freeze([
    T('palier','hyp','palier'),T('convention','hyp','convention'),T('groupeHauteur','hyp','groupeHauteur'),T('chaineEtage','hyp','chaineEtage'),
@@ -500,7 +520,7 @@
  function casDuDiffere({cut,zone,hyp,gMed,voieRef}){
    const G0=hyp.cut.ecartDepartMm,v=hyp.cut.voisins||{};
    const ctx={zone,role:'differe',etageChaine:hyp.cut.etageChaine,appuisChaine:hyp.cut.appuisChaine,voisinsN:v.n??null,voisinsHumains:v.humains??null,voisinsLot:v.lot??null,
-     voisinsEncadre:v.encadre??null,voisinsCoupMin:v.coupMin??null,ecartDepartMedMm:fini(G0)&&fini(gMed)?G0-gMed:null};
+     voisinsEncadre:v.encadre??null,voisinsCoupMin:v.coupMin??null,ecartDepartMedMm:fini(G0)&&fini(gMed)?G0-gMed:null,ancrePresente:!!hyp.cut.ancrePresente};
    const k={cut,zone,role:'differe',gMed:fini(gMed)?arrondi(gMed,1):null,G0,rails:{},voieRef:voieRef||null};
    for(const s of SIDES){
      const liste=hyp.rails[s].map(h=>({...h,traits:{...h.traits,zone,role:'differe'}})),acc=accords(liste);

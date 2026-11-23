@@ -77,19 +77,11 @@ const moins = (a, b) => a.map((x, i) => x - b[i]);
 const med = a => { const s = a.filter(fini).sort((x, y) => x - y); if (!s.length) return null; const m = s.length >> 1; return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
 
 /* ------------------------------------------------------------------ moteur avec réservoir */
-/* Copie en mémoire de src/gcv1-shadow.js où `scientificRail` rend aussi son réservoir (`_reservoir` : cellules du pool, perte minimale, signe du
- * profil). Une seule ancre est remplacée ; si elle n'est plus unique, le fichier a changé et l'outil refuse de continuer. */
-const ANCRE_RESERVOIR = 'return {ok:true,side,';
-const AJOUT_RESERVOIR = 'return {ok:true,side,_reservoir:{pool:reduced.pool,lmin,sign:frame.sign},';
 let _moteur = null;
 function moteurAvecReservoir() {
   if (_moteur) return _moteur;
-  const chemin = path.join(__dirname, '..', 'src', 'gcv1-shadow.js'), src = fs.readFileSync(chemin, 'utf8');
-  if (src.split(ANCRE_RESERVOIR).length !== 2) throw Error('src/gcv1-shadow.js a changé : l\'ancre du réservoir n\'est plus unique, l\'outil ne la remplace pas.');
-  const m = new Module(chemin, module);
-  m.filename = chemin; m.paths = Module._nodeModulePaths(path.dirname(chemin));
-  m._compile(src.replace(ANCRE_RESERVOIR, AJOUT_RESERVOIR), chemin);
-  _moteur = m.exports;
+  const Sh = require('../src/gcv1-shadow.js');
+  _moteur = { ...Sh, scientificProposeBoth: c => Sh.scientificProposeBothAvecReservoir(c) };
   return _moteur;
 }
 
@@ -226,7 +218,7 @@ function mesuresTranslatees(capture, side, mm, calage, etage = 'first-pass') {
  * `voisins` : appuis vérifiés avant la première visite ; `gMed` : médiane d'écartement de la partie (mm) ou null.
  * Rend { rails: { left: [hyp…], right: [hyp…] }, rail: { left: {...}, right: {...} }, cut: {...}, tronques: { left: [[l,a,v]…], right: … } }.
  */
-function hypothesesDuCut({ capture, science, seul, chaine = null, appuisAvant = [], voisins = [], gMed = null, voisinsLot = null, departEsv = null }) {
+function hypothesesDuCut({ capture, science, seul, chaine = null, appuisAvant = [], voisins = [], gMed = null, voisinsLot = null, departEsv = null, axeGraine = null }) {
   const T = (ShadowLivre._test), identity = capture.identity;
   const res = {};
   /* H6 : décalages des voisins sûrs (deux familles). `departEsv` : null quand la pose de départ du cut est celle d'ESV ; { left, right } (mm,
@@ -404,6 +396,23 @@ function hypothesesDuCut({ capture, science, seul, chaine = null, appuisAvant = 
       h.traits.ecartPaireMedMm = Number.isFinite(mini) ? arrondi(mini, 1) : null;
     }
   } else for (const s of SIDES) for (const h of hyps[s]) h.traits.ecartPaireMedMm = null;
+  const axeOk = !!(axeGraine && !axeGraine.muet && Array.isArray(axeGraine.left) && Array.isArray(axeGraine.right));
+  if (axeOk) {
+    for (const s of SIDES) {
+      const autre = SIDES.find(x => x !== s);
+      for (const h of hyps[s]) {
+        h.traits.ecartAxeMm = arrondi(Math.abs(h.decal[1] - axeGraine[s][0]), 2);
+        let miniMil = Infinity;
+        for (const o of hyps[autre]) {
+          const g = gaugeMm(h._pos, o._pos);
+          if (!((fini(gMed) && Math.abs(g - gMed) <= 15) || (g >= 1420 && g <= 1470))) continue;
+          const m = Math.abs(((h.decal[1] - axeGraine[s][0]) + (o.decal[1] - axeGraine[autre][0])) / 2);
+          if (m < miniMil) miniMil = m;
+        }
+        h.traits.paireMilieuAxeMm = Number.isFinite(miniMil) ? arrondi(miniMil, 2) : null;
+      }
+    }
+  } else for (const s of SIDES) for (const h of hyps[s]) { h.traits.ecartAxeMm = null; h.traits.paireMilieuAxeMm = null; }
   for (const s of SIDES) for (const h of hyps[s]) { delete h._pos; delete h._cor; }
   const ecartDepart = gaugeMm(capture.rails.left.positionSceneRelative, capture.rails.right.positionSceneRelative);
   const abstenu = !SIDES.every(s => science.rails[s] && science.rails[s].ok && science.rails[s].next.status === 'candidate') || !!(science.summary && science.summary.pairGaugeRejected);
@@ -431,6 +440,7 @@ function hypothesesDuCut({ capture, science, seul, chaine = null, appuisAvant = 
       etageChaine: chaine ? chaine.decision.stage : null, appuisChaine: chaine ? (chaine.decision.anchorsUsed || []).length : 0,
       voisins: infoVoisins, ecartDepartMm: arrondi(ecartDepart, 1), gMedMm: arrondi(gMed, 1),
       ecartementMm: science.pairGauge ? arrondi(science.pairGauge.predictedMm, 1) : null, ecartementRejete: !!(science.summary && science.summary.pairGaugeRejected),
+      ancrePresente: axeOk,
       nHyp: { left: hyps.left.length, right: hyps.right.length } } };
 }
 
