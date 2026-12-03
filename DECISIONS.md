@@ -3965,3 +3965,8 @@ Complète D-299 sans la modifier.
 - Journal : un événement `lot-vert-trou` par candidat (cut, part, lotId, résultat `valide` | `ignore` | `echec` | `abstention`, motif, trou `{ gauche, droite, longueur }`, grappe `{ debut, fin }`). Compteur de bilan `vertsTrous` `{candidats, valides, ignores, echecs}` distinct de `poses`, `differes` et `traites`.
 - Statut ESV 3 (« autre ») : traité comme rouge, comme `rougeListe` déjà en vigueur dans `background.js` (un cut au statut illisible n'est pas un vert à valider).
 - Effet : module pur `src/lot-verts-trous.js` (`vertsTrousGrappe`, `preparerDepuisTable`, `qualifierCandidatLive`), réglage gelé `lot.absorberVertsTrous` dans `src/settings.js`, câblage dans `background.js` et essais `tests/ch160-lot-verts-trous.test.cjs`.
+
+## D-384 — Claude reprend l'intégration d'Ariane 6 (opérateur, 03/12/2026)
+- Contexte : le VPS d'OpenCode a été sauvegardé le 02/12 puis supprimé ; le code non fusionné est sur les branches `backup/vps-2026-12-02/*` ; `ariane6` est à `7ba8a668` (bêta 4). Passation remise à Claude le 03/12.
+- Mot de l'opérateur : « oui Claude reprend l'intégration d'Ariane 6 sur ariane6 ; aucun code n'est changé, fusionné, empaqueté ou publié sans que l'opérateur ait vu le résultat et l'ait demandé. »
+- Effet : remplace D-375 pour le rôle d'intégrateur. Claude écrit les tickets, relit, intègre, lance le verify et fabrique les paquets sur `ariane6`, mais chaque changement de code, fusion, paquet ou publication attend que l'opérateur ait vu le résultat et l'ait demandé. Les branches de sauvegarde ne sont ni rejouées ni fusionnées sans sa demande. `CLAUDE.md` et `AGENTS.md` mis à jour ; R2_D_05 et les données terrain restent hors du dépôt ; plus d'envoi Telegram ni externe sans demande.

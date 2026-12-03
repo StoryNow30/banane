@@ -8,3 +8,5 @@ Les règles de ce dépôt sont dans **`CLAUDE.md`** à la racine : lis-le en ent
 - **Données** : tu peux lire `banane-data` (dépôt `StoryNow30/banane-data`, branche `claude/execute-prompt-00-18ra5a`). Rien de ce que tu y lis (adresse ESV, code projet, UUID, coordonnées, nom) ne passe dans `banane`, ni dans un commit, ni dans le hub.
 - **Langue** : tout en français ; ne rapporte que du mesuré, qualifié ÉTABLI, PROBABLE ou SUPPOSÉ.
 - **Adresse du relais** : elle contient le nom de l'opérateur. Elle n'est jamais dans un fichier du dépôt ; pour fabriquer un paquet, elle vient de `~/.ariane/relais.txt` sur la machine (posé par l'opérateur) ou de la variable `ARIANE_RELAIS`.
+
+**03/12 (D-384)** : le VPS et OpenCode n'existent plus ; Claude est l'intégrateur sur `ariane6`. Les consignes propres à OpenCode ci-dessus sont historiques.
