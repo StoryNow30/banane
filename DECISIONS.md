@@ -3974,3 +3974,7 @@ Complète D-299 sans la modifier.
 ## D-385 — SKIP en cœur d'ADV : la voie C (pendant le lot) est retenue pour étude ; mesurer d'abord, sur le SKIP et sur la capture d'Écho (opérateur, 03/12/2026)
 - Question posée : trois voies pour les 96 sauts bornés confirmés et non envoyés du 24/11 (A rien changer ; B lever le verrou anti-vert de D-382, déconseillé ; C appliquer la règle pendant le lot Orbite, où les cuts sont encore `invalid`, pour sauter au lieu de différer), et « la mesure d'abord, sur les deux ? ». Réponse de l'opérateur : « C et oui ».
 - Effet : CH-161 (mesure de la voie C, aucun code d'Ariane) et CH-162 (mesure et conception de la capture d'Écho, aucun code d'Ariane). Le verrou anti-vert de D-382 reste entier. Envoyer un SKIP pendant le lot n'est **pas** décidé par cette entrée : la voie C chiffrée sera présentée à l'opérateur, et seule sa décision écrite l'ouvrira.
+
+## D-386 — La voie C (SKIP pendant le lot) n'est pas ouverte ; CH-162 est lancé (opérateur, 03/12/2026)
+- Après le rapport de CH-161 (lot du 25/11 : la règle de D-382 appliquée pendant le lot aurait sauté 1 différé sur 87 ; les autres sont en paquets sans voisines saines ou plus longs que Kmax) et la recommandation de l'intégrateur « ne pas ouvrir la voie C telle quelle », puis « lancer CH-162 », mot de l'opérateur : « go ».
+- Effet : aucun SKIP pendant le lot ; les bornes de D-382 ne bougent pas ; un élargissement ne serait proposé qu'après une mesure de justesse sur Écho. CH-162 (capture d'Écho, mesure seule) est lancé. Rapports : `chantier/CH-161`, `chantier/CH-162`.
